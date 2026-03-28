@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — LearnPath AI</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../styles/main.css">
+</head>
+<body>
+<div class="stars-bg"></div>
+<div class="layout">
+<nav class="navbar">
+  <a href="../index.html" class="nav-logo">
+    <img src="../images/logo.png" alt="LearnPath Logo">
+  </a>
+  <div class="nav-links">
+    <a href="../index.html" class="nav-link">🏠 Home</a>
+    <a href="library.html" class="nav-link">📚 Library</a>
+    <a href="dashboard.html" class="nav-link active">📊 Dashboard</a>
+  </div>
+  <div id="navUser" class="flex items-center gap-3">
+    <div class="avatar" id="userAvatar">?</div>
+    <button onclick="Api.logout()" class="btn btn-secondary" style="padding:6px 12px;font-size:12px">Logout</button>
+  </div>
+</nav>
+
+<div id="authRequired" class="container hidden" style="padding-top:80px;text-align:center">
+  <div style="font-size:48px;margin-bottom:16px">🔐</div>
+  <h2 style="font-size:20px;font-weight:700;margin-bottom:8px">Login to see your Dashboard</h2>
+  <p style="color:var(--muted);margin-bottom:20px">Track your progress, streaks and completed roadmaps</p>
+  <button onclick="window.location.href='../index.html'" class="btn btn-primary">← Go to Homepage</button>
+</div>
+
+<div id="dashContent" class="container hidden" style="padding-top:32px;padding-bottom:64px">
+  <!-- Greeting -->
+  <div style="margin-bottom:32px">
+    <h1 style="font-size:26px;font-weight:800;margin-bottom:4px">
+      Welcome back, <span id="userName" style="background:linear-gradient(135deg,#6366F1,#22D3EE);-webkit-background-clip:text;-webkit-text-fill-color:transparent"></span> 👋
+    </h1>
+    <p style="color:var(--muted);font-size:14px">Keep the momentum going. You're on a <strong id="streakDays" style="color:var(--warning)">0 day</strong> streak! 🔥</p>
+  </div>
+
+  <!-- Stats row -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="card text-center">
+      <div style="font-size:28px;font-weight:800;color:var(--cyan)" id="statRoadmaps">0</div>
+      <div style="font-size:13px;color:var(--muted)">Active Roadmaps</div>
+    </div>
+    <div class="card text-center">
+      <div style="font-size:28px;font-weight:800;color:var(--success)" id="statSteps">0</div>
+      <div style="font-size:13px;color:var(--muted)">Steps Completed</div>
+    </div>
+    <div class="card text-center">
+      <div style="font-size:28px;font-weight:800;color:var(--primary-light)" id="statVideos">0</div>
+      <div style="font-size:13px;color:var(--muted)">Videos Watched</div>
+    </div>
+    <div class="card text-center">
+      <div style="font-size:28px;font-weight:800;color:var(--warning)" id="statStreak">0</div>
+      <div style="font-size:13px;color:var(--muted)">Day Streak 🔥</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- My Roadmaps -->
+    <div class="lg:col-span-2">
+      <div class="flex items-center justify-between mb-4">
+        <h2 style="font-size:16px;font-weight:700">📚 My Learning Roadmaps</h2>
+        <button onclick="window.location.href='../index.html'" class="btn btn-primary" style="padding:7px 14px;font-size:12px">+ Add Topic</button>
+      </div>
+      <div id="roadmapsList">
+        <div class="flex justify-center py-8"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div>
+      <!-- Weekly Activity -->
+      <div class="card mb-4">
+        <h3 style="font-size:14px;font-weight:600;margin-bottom:14px">📈 Weekly Activity</h3>
+        <div id="activityChart" class="flex items-end gap-2" style="height:80px">
+          <!-- filled by JS -->
+        </div>
+        <div class="flex gap-2 mt-2" id="activityLabels"></div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="card mb-4">
+        <h3 style="font-size:14px;font-weight:600;margin-bottom:12px">⚡ Quick Actions</h3>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button onclick="window.location.href='../index.html'" class="btn btn-secondary" style="text-align:left;padding:10px 12px">🔍 Search New Topic</button>
+          <button onclick="window.location.href='library.html'" class="btn btn-secondary" style="text-align:left;padding:10px 12px">📚 Browse Library</button>
+        </div>
+      </div>
+
+      <!-- Learning Goal -->
+      <div style="background:linear-gradient(135deg,rgba(99,102,241,.1),rgba(34,211,238,.05));border:1px solid rgba(99,102,241,.2);border-radius:12px;padding:16px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px">🎯 Daily Goal</div>
+        <div id="dailyGoalProgress" style="margin-bottom:8px">
+          <div class="flex justify-between mb-1" style="font-size:12px;color:var(--muted)">
+            <span>Minutes learned today</span><span id="goalPct">0%</span>
+          </div>
+          <div class="progress-bar" style="height:6px">
+            <div class="progress-fill" id="goalFill" style="width:0%"></div>
+          </div>
+        </div>
+        <p style="font-size:12px;color:var(--muted)">Set your daily goal in profile settings</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+async function init() {
+  if (!Api.isLoggedIn()) {
+    document.getElementById('authRequired').classList.remove('hidden');
+    return;
+  }
+  const user = Api.getUser();
+  document.getElementById('userName').textContent = user?.username || 'Learner';
+  document.getElementById('userAvatar').textContent = (user?.username||'L').slice(0,2).toUpperCase();
+  document.getElementById('dashContent').classList.remove('hidden');
+  loadDashboard();
+}
+
+async function loadDashboard() {
+  try {
+    const data = await Api.getDashboard();
+    // Stats
+    document.getElementById('statRoadmaps').textContent = data.roadmaps?.length || 0;
+    document.getElementById('statSteps').textContent = data.total_steps_completed || 0;
+    document.getElementById('statVideos').textContent = data.total_videos_watched || 0;
+    document.getElementById('statStreak').textContent = data.streak_days || 0;
+    document.getElementById('streakDays').textContent = `${data.streak_days || 0} day`;
+    // Roadmaps
+    renderRoadmaps(data.roadmaps || []);
+    // Activity chart
+    renderActivityChart(data.recent_activity || []);
+  } catch(e) {
+    document.getElementById('roadmapsList').innerHTML = '<p style="color:var(--muted);text-align:center">Could not load dashboard. Is the backend running?</p>';
+  }
+}
+
+function renderRoadmaps(roadmaps) {
+  const el = document.getElementById('roadmapsList');
+  if (!roadmaps.length) {
+    el.innerHTML = `<div class="card text-center" style="padding:32px">
+      <div style="font-size:36px;margin-bottom:12px">📭</div>
+      <p style="color:var(--muted);margin-bottom:16px">No roadmaps yet. Start learning something!</p>
+      <button onclick="window.location.href='../index.html'" class="btn btn-primary" style="padding:10px 20px">Search a Topic →</button>
+    </div>`;
+    return;
+  }
+  el.innerHTML = roadmaps.map(r => `
+    <div class="card" style="margin-bottom:12px;cursor:pointer" onclick="window.location.href='roadmap.html?topic=${encodeURIComponent(r.topic_name)}'">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <div style="font-size:15px;font-weight:700">${r.topic_name}</div>
+          <div style="font-size:12px;color:var(--muted)">Started ${new Date(r.started_at).toLocaleDateString()}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:22px;font-weight:800;color:var(--cyan)">${r.completion_percent}%</div>
+          <div style="font-size:11px;color:var(--muted)">complete</div>
+        </div>
+      </div>
+      <div class="progress-bar" style="height:6px;margin-bottom:6px">
+        <div class="progress-fill" style="width:${r.completion_percent}%"></div>
+      </div>
+      <div class="flex justify-between" style="font-size:12px;color:var(--muted)">
+        <span>${(r.step_progress||[]).filter(s=>s.is_completed).length} steps done</span>
+        <span>${r.is_completed ? '🏆 Completed!' : 'In progress'}</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderActivityChart(activity) {
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const today = new Date().getDay();
+  const chart = document.getElementById('activityChart');
+  const labels = document.getElementById('activityLabels');
+  const max = Math.max(...activity.map(a=>a.minutes_spent), 30);
+  const actMap = {};
+  activity.forEach(a => actMap[a.date] = a);
+  const last7 = Array.from({length:7}, (_,i) => {
+    const d = new Date(); d.setDate(d.getDate() - (6-i));
+    const key = d.toISOString().split('T')[0];
+    return actMap[key]?.minutes_spent || 0;
+  });
+  chart.innerHTML = last7.map((v,i) => `
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px">
+      <div style="width:100%;border-radius:3px 3px 0 0;min-height:4px;height:${Math.max(4,(v/max)*72)}px;background:${v>0?'linear-gradient(to top,var(--primary),var(--primary-light))':'var(--card2)'}"></div>
+    </div>`).join('');
+  const dayLabels = Array.from({length:7}, (_,i) => {
+    const d = new Date(); d.setDate(d.getDate() - (6-i));
+    return days[d.getDay()];
+  });
+  labels.innerHTML = dayLabels.map(d=>`<div style="flex:1;text-align:center;font-size:10px;color:var(--muted)">${d}</div>`).join('');
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Library — LearnPath AI</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../styles/main.css">
+</head>
+<body>
+<div class="stars-bg"></div>
+<div class="layout">
+<nav class="navbar">
+  <a href="../index.html" class="nav-logo">
+    <img src="../images/logo.png" alt="LearnPath Logo">
+  </a>
+  <div class="nav-links">
+    <a href="../index.html" class="nav-link">🏠 Home</a>
+    <a href="library.html" class="nav-link active">📚 Library</a>
+    <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
+  </div>
+  <div id="navUser"></div>
+</nav>
+
+<div class="container" style="padding-top:32px;padding-bottom:64px">
+  <h1 style="font-size:26px;font-weight:800;margin-bottom:6px">📚 Full Learning Library</h1>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:24px">From Class 1 to PhD — every topic, every skill. Search or browse by category.</p>
+
+  <!-- Search + filters -->
+  <div class="flex flex-wrap gap-3 mb-6">
+    <div class="search-bar" style="flex:1;min-width:240px">
+      <input type="text" id="searchInput" placeholder="Search any topic..." onkeyup="debounceSearch()" onkeydown="if(event.key==='Enter')doSearch()">
+      <button class="btn btn-primary" onclick="doSearch()">Search</button>
+    </div>
+    <select id="levelFilter" onchange="doSearch()" style="background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:10px 14px;color:var(--text);font-family:inherit;font-size:13px;outline:none">
+      <option value="">All Levels</option>
+      <option value="elementary">Elementary (Class 1-5)</option>
+      <option value="middle">Middle School (6-8)</option>
+      <option value="high">High School (9-12)</option>
+      <option value="undergraduate">Undergraduate</option>
+      <option value="graduate">Masters/Graduate</option>
+      <option value="phd">PhD/Research</option>
+      <option value="professional">Professional</option>
+    </select>
+  </div>
+
+  <!-- Category tabs -->
+  <div id="categoryTabs" class="flex gap-2 mb-6 overflow-x-auto pb-1" style="flex-wrap:nowrap">
+    <button class="chip active-tab" style="white-space:nowrap;font-size:12px" onclick="filterCategory('',this)">All Categories</button>
+  </div>
+
+  <!-- Results -->
+  <div id="resultsGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+    <div class="flex justify-center items-center" style="grid-column:1/-1;padding:32px"><div class="spinner"></div></div>
+  </div>
+
+  <!-- Custom search CTA -->
+  <div id="customSearchCta" class="hidden" style="text-align:center;padding:32px 0">
+    <div style="font-size:36px;margin-bottom:12px">🤖</div>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:8px">Can't find your topic?</h3>
+    <p style="color:var(--muted);margin-bottom:16px">Our AI can generate a roadmap for <strong>any topic</strong> — just type it!</p>
+    <button id="customSearchBtn" class="btn btn-primary" style="padding:12px 28px;font-size:14px">Generate Custom Roadmap →</button>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+let allTopics = [];
+let categories = [];
+let activeCategory = '';
+let searchTimer = null;
+
+const urlParams = new URLSearchParams(location.search);
+const initCategory = urlParams.get('category') || '';
+
+async function init() {
+  updateNav();
+  await loadCategories();
+  await loadTopics();
+  if (initCategory) filterCategory(initCategory, null);
+}
+
+function updateNav() {
+  const user = Api.getUser();
+  const el = document.getElementById('navUser');
+  if (user) {
+    el.innerHTML = `<div class="avatar" title="${user.email}">${(user.username||'U').slice(0,2).toUpperCase()}</div>`;
+  }
+}
+
+async function loadCategories() {
+  const resp = await Api.getCategories().catch(()=>[]);
+  categories = resp.results || resp || [];
+  const tabs = document.getElementById('categoryTabs');
+  categories.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.style.cssText = 'white-space:nowrap;font-size:12px';
+    btn.textContent = `${c.icon} ${c.name}`;
+    btn.setAttribute('data-slug', c.slug);
+    btn.onclick = () => filterCategory(c.slug, btn);
+    tabs.appendChild(btn);
+  });
+}
+
+async function loadTopics(q='', level='', category='') {
+  document.getElementById('resultsGrid').innerHTML = '<div class="flex justify-center items-center" style="grid-column:1/-1;padding:32px"><div class="spinner"></div></div>';
+  try {
+    let resp;
+    if (q || level) {
+      resp = await Api.searchTopics(q, level);
+    } else {
+      resp = await Api.getTrendingTopics();
+    }
+    let topics = resp.results || resp || [];
+    if (category) topics = topics.filter(t => t.category_name?.toLowerCase().includes(category.replace(/-/g,' ')) || false);
+    allTopics = topics;
+    renderTopics(topics);
+  } catch {
+    document.getElementById('resultsGrid').innerHTML = '<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:32px">Backend not running. Start Django server first.</p>';
+  }
+}
+
+function renderTopics(topics) {
+  const grid = document.getElementById('resultsGrid');
+  const cta = document.getElementById('customSearchCta');
+  const q = document.getElementById('searchInput').value.trim();
+
+  if (!topics.length) {
+    grid.innerHTML = '';
+    if (q) {
+      cta.classList.remove('hidden');
+      document.getElementById('customSearchBtn').onclick = () => {
+        window.location.href = `roadmap.html?topic=${encodeURIComponent(q)}`;
+      };
+    } else {
+      grid.innerHTML = '<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:24px">No topics found.</p>';
+      cta.classList.add('hidden');
+    }
+    return;
+  }
+  cta.classList.add('hidden');
+  grid.innerHTML = topics.map(t => `
+    <div onclick="openTopic('${t.name}')" style="background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:16px;cursor:pointer;transition:all .2s"
+         onmouseover="this.style.borderColor='var(--primary)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.borderColor='var(--border)';this.style.transform=''">
+      <div class="flex items-start justify-between mb-2">
+        <div style="font-size:26px">${t.icon}</div>
+        ${t.is_trending ? '<span class="badge-warning">🔥</span>' : ''}
+      </div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px">${t.name}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">${t.description.slice(0,65)}...</div>
+      <div class="flex items-center justify-between flex-wrap gap-1">
+        <span class="badge-primary" style="font-size:10px">${t.category_name}</span>
+        <span style="font-size:10px;color:var(--muted)">${formatNumber(t.learner_count)} learners</span>
+      </div>
+      <div style="margin-top:6px">
+        <span style="font-size:10px;background:rgba(34,211,238,.1);color:var(--cyan);border-radius:4px;padding:1px 6px">${t.level}</span>
+      </div>
+    </div>`).join('');
+}
+
+function openTopic(name) {
+  window.location.href = `roadmap.html?topic=${encodeURIComponent(name)}`;
+}
+
+function doSearch() {
+  const q = document.getElementById('searchInput').value.trim();
+  const level = document.getElementById('levelFilter').value;
+  loadTopics(q, level, activeCategory);
+}
+
+function debounceSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(doSearch, 400);
+}
+
+function filterCategory(slug, el) {
+  activeCategory = slug;
+  document.querySelectorAll('#categoryTabs .chip').forEach(b=>b.classList.remove('active-tab'));
+  if (el) el.classList.add('active-tab');
+  else if (slug) {
+    document.querySelectorAll('#categoryTabs .chip').forEach(b=>{ if(b.getAttribute('data-slug')===slug) b.classList.add('active-tab'); });
+  } else {
+    document.querySelector('#categoryTabs .chip').classList.add('active-tab');
+  }
+  doSearch();
+}
+
+init();
+</script>
+<style>.active-tab{border-color:var(--primary)!important;color:var(--primary-light)!important;background:rgba(99,102,241,.1)!important}</style>
+</body>
+</html>

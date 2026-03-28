@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LearnPath AI — Learn anything step by step</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+<link rel="stylesheet" href="styles/main.css">
+<link rel="icon" type="image/png" href="images/fav_icon.png">
+</head>
+<body>
+<div class="stars-bg"></div>
+<div class="layout">
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="index.html" class="nav-logo">
+    <img src="images/logo.png" alt="LearnPath Logo">
+  </a>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link active">🏠 Home</a>
+    <a href="pages/library.html" class="nav-link">📚 Library</a>
+    <a href="pages/dashboard.html" class="nav-link">📊 Dashboard</a>
+  </div>
+  <div class="flex items-center gap-3" id="navAuth">
+    <button onclick="openAuthModal('login')" class="btn btn-secondary" style="padding:8px 16px;font-size:13px">Login</button>
+    <button onclick="openAuthModal('register')" class="btn btn-primary" style="padding:8px 16px;font-size:13px">Sign Up Free</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero-section" style="position:relative;min-height:85vh;overflow:hidden">
+  <div class="aurora-bg">
+    <div class="aurora-blob blob-1"></div>
+    <div class="aurora-blob blob-2"></div>
+    <div class="aurora-blob blob-3"></div>
+  </div>
+  <!-- Globe Background Image -->
+  <div class="hero-bg" style="position:absolute;inset:0;z-index:0; opacity: 0.4">
+    <img src="images/hero-globe.png" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center right;">
+    <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,16,32,0.95) 0%,rgba(11,16,32,0.7) 40%,rgba(11,16,32,0.3) 60%,rgba(11,16,32,0.1) 100%)"></div>
+    <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,16,32,0.5) 0%,transparent 30%,transparent 70%,rgba(11,16,32,0.95) 100%)"></div>
+  </div>
+  
+  <div class="container" style="position:relative;z-index:1;padding-top:80px;padding-bottom:60px">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+      <div style="max-width:580px">
+        <div class="flex items-center gap-3 mb-5">
+          <span class="badge-warning" style="padding:5px 12px;font-size:12px;animation:pulse 2s infinite">🔥 Trending Now</span>
+          <span style="font-size:13px;color:var(--text2)" id="learnerCount">Loading learners...</span>
+        </div>
+        <h1 style="font-size:clamp(40px,5.5vw,64px);font-weight:800;line-height:1.08;margin-bottom:20px;letter-spacing:-0.02em">
+          Learn anything<br>
+          <span class="gradient-text" style="background:linear-gradient(135deg,#6366F1 0%,#22D3EE 50%,#818CF8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-size:200% auto;animation:shimmer 3s linear infinite">step by step.</span>
+        </h1>
+        <p style="font-size:16px;color:var(--text2);max-width:480px;margin-bottom:32px;line-height:1.75">
+          AI-powered roadmaps for <strong style="color:var(--cyan)">Class 1 to PhD</strong> — every subject, every skill. 
+          From <strong style="color:var(--primary-light)">primary school math</strong> to <strong style="color:var(--cyan)">machine learning</strong>, 
+          <strong style="color:var(--purple)">robotics</strong>, <strong style="color:var(--success)">IELTS</strong> and beyond. <span style="color:var(--warning);font-weight:600">Free forever.</span>
+        </p>
+        <div class="search-bar" style="max-width:520px;margin-bottom:20px;box-shadow:0 8px 32px rgba(99,102,241,0.2)">
+          <input type="text" id="heroSearch" placeholder="What do you want to learn? (Class 5 Math, Python, IELTS...)" 
+                 onkeydown="if(event.key==='Enter')startLearning()" style="font-size:15px;padding:16px 18px" />
+          <button class="btn btn-primary" onclick="startLearning()" style="padding:14px 28px;font-size:15px">Get Started →</button>
+        </div>
+        <div class="flex flex-wrap gap-2 mb-8" id="trendingChips">
+          <span class="chip" onclick="quickLearn('Python Programming')">🐍 Python</span>
+          <span class="chip" onclick="quickLearn('Class 10 Mathematics')">📐 Class 10 Math</span>
+          <span class="chip" onclick="quickLearn('Web Development')">🌐 Web Dev</span>
+          <span class="chip" onclick="quickLearn('IELTS Preparation')">📝 IELTS</span>
+          <span class="chip" onclick="quickLearn('Machine Learning')">🤖 ML</span>
+          <span class="chip" onclick="quickLearn('UI/UX Design')">🎨 UI/UX</span>
+        </div>
+        <!-- Stats Row -->
+        <div class="flex items-center gap-6 flex-wrap" style="padding-top:8px;border-top:1px solid var(--border)">
+          <div style="text-align:center">
+            <div style="font-size:24px;font-weight:800;color:var(--cyan)" id="heroLearners">—</div>
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em">Learners</div>
+          </div>
+          <div style="width:1px;height:32px;background:var(--border)"></div>
+          <div style="text-align:center">
+            <div style="font-size:24px;font-weight:800;color:var(--primary-light)">500+</div>
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em">Topics</div>
+          </div>
+          <div style="width:1px;height:32px;background:var(--border)"></div>
+          <div style="text-align:center">
+            <div style="font-size:24px;font-weight:800;color:var(--success)">Free</div>
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em">Forever</div>
+          </div>
+          <div style="width:1px;height:32px;background:var(--border)"></div>
+          <div style="text-align:center">
+            <div style="font-size:24px;font-weight:800;color:var(--purple)">AI</div>
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em">Powered</div>
+          </div>
+        </div>
+      </div>
+      <!-- Floating Cards on Right Side -->
+      <div class="hidden lg:block relative" style="height:450px">
+        <!-- Local 3D Model -->
+        <div style="width:100%; height:100%; position:relative; z-index:2">
+          <model-viewer src="images/brain.glb" 
+            shadow-intensity="1" 
+            camera-controls 
+            auto-rotate 
+            rotation-per-second="30deg"
+            auto-rotate-delay="0"
+            interaction-prompt="none"
+            style="width:100%; height:100%; background: transparent; outline: none; --poster-color: transparent;">
+          </model-viewer>
+        </div>
+        
+        <!-- Floating UI Elements -->
+        <div class="glass-card tilt-card" style="position:absolute;top:10%;right:20%;padding:14px 18px;animation:float1 3s ease-in-out infinite;box-shadow:0 12px 40px rgba(0,0,0,0.3); z-index:3">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:4px">🎯 Current Step</div>
+          <div style="font-size:14px;font-weight:700">Python Functions</div>
+          <div class="progress-bar" style="height:4px;width:100px;margin-top:6px"><div class="progress-fill" style="width:65%"></div></div>
+        </div>
+        <div class="glass-card tilt-card" style="position:absolute;top:45%;right:5%;padding:14px 18px;animation:float2 3.5s ease-in-out infinite;box-shadow:0 12px 40px rgba(0,0,0,0.3); z-index:3">
+          <div style="font-size:12px;color:var(--success);margin-bottom:4px">✅ Completed</div>
+          <div style="font-size:14px;font-weight:700">Django Basics</div>
+          <div style="font-size:11px;color:var(--cyan);margin-top:4px">+150 XP earned</div>
+        </div>
+        <div class="glass-card tilt-card" style="position:absolute;bottom:15%;right:25%;padding:14px 18px;animation:float1 4s ease-in-out infinite;box-shadow:0 12px 40px rgba(0,0,0,0.3); z-index:3">
+          <div style="font-size:12px;color:var(--warning);margin-bottom:4px">🔥 7 Day Streak!</div>
+          <div style="font-size:14px;font-weight:700">Keep going!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CATEGORIES -->
+<div class="container reveal" style="padding-bottom:48px">
+  <div class="flex items-center justify-between mb-5">
+    <h2 style="font-size:18px;font-weight:700">🗂 Browse by Category</h2>
+    <a href="pages/library.html" style="font-size:13px;color:var(--primary-light)">View All →</a>
+  </div>
+  <div id="categoriesGrid" class="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-8 gap-3">
+    <!-- filled by JS -->
+    <div class="flex items-center justify-center" style="grid-column:1/-1;padding:24px"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<!-- TRENDING TOPICS -->
+<div class="container reveal" style="padding-bottom:64px">
+  <div class="flex items-center justify-between mb-5">
+    <h2 style="font-size:18px;font-weight:700">🔥 Trending Topics</h2>
+    <div class="flex gap-2" id="levelTabs">
+      <button class="chip active-tab" onclick="filterLevel('',this)" style="font-size:12px;padding:4px 12px">All</button>
+      <button class="chip" onclick="filterLevel('elementary',this)" style="font-size:12px;padding:4px 12px">Elementary</button>
+      <button class="chip" onclick="filterLevel('high',this)" style="font-size:12px;padding:4px 12px">High School</button>
+      <button class="chip" onclick="filterLevel('professional',this)" style="font-size:12px;padding:4px 12px">Professional</button>
+    </div>
+  </div>
+  <div id="topicsGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+    <div class="flex items-center justify-center" style="grid-column:1/-1;padding:24px"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="container reveal" style="padding-bottom:64px">
+  <h2 style="font-size:18px;font-weight:700;margin-bottom:28px;text-align:center">⚡ How It Works</h2>
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+    <div class="card tilt-card text-center overflow-hidden">
+      <div style="height:120px;margin-bottom:12px">
+        <model-viewer src="images/90s_laptop.glb" auto-rotate camera-controls interaction-prompt="none" style="width:100%;height:100%"></model-viewer>
+      </div>
+      <div style="font-weight:700;margin-bottom:6px">1. Search Topic</div>
+      <div style="font-size:13px;color:var(--muted)">Type any subject — Class 1 math to PhD, any skill</div>
+    </div>
+    <div class="card tilt-card text-center overflow-hidden">
+      <div style="height:120px;margin-bottom:12px">
+        <model-viewer src="images/brain.glb" auto-rotate camera-controls interaction-prompt="none" style="width:100%;height:100%"></model-viewer>
+      </div>
+      <div style="font-weight:700;margin-bottom:6px">2. AI Roadmap</div>
+      <div style="font-size:13px;color:var(--muted)">Get personalized step-by-step learning path instantly</div>
+    </div>
+    <div class="card tilt-card text-center overflow-hidden">
+      <div style="height:120px;margin-bottom:12px">
+        <model-viewer src="images/graduation_cap.glb" auto-rotate camera-controls interaction-prompt="none" style="width:100%;height:100%"></model-viewer>
+      </div>
+      <div style="font-weight:700;margin-bottom:6px">3. Watch & Learn</div>
+      <div style="font-size:13px;color:var(--muted)">Best free YouTube videos embedded — no site-switching</div>
+    </div>
+    <div class="card tilt-card text-center overflow-hidden">
+      <div style="height:120px;margin-bottom:12px">
+        <model-viewer src="images/book.glb" auto-rotate camera-controls interaction-prompt="none" style="width:100%;height:100%"></model-viewer>
+      </div>
+      <div style="font-weight:700;margin-bottom:6px">4. Track Progress</div>
+      <div style="font-size:13px;color:var(--muted)">Quizzes, practice tasks, streaks and achievements</div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer style="background:var(--card);border-top:1px solid var(--border);padding:40px 0 24px;margin-top:40px">
+  <div class="container">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-8" style="margin-bottom:32px">
+      <!-- Brand -->
+      <div>
+        <div class="flex items-center gap-2 mb-4">
+          <img src="images/fav_icon.png" alt="Logo" style="width:34px; height:34px; object-fit:contain">
+        </div>
+        <p style="font-size:13px;color:var(--muted);line-height:1.7">AI-powered learning platform. Learn anything from Class 1 to PhD level, completely free.</p>
+      </div>
+      <!-- Quick Links -->
+      <div>
+        <h4 style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:16px;color:var(--text2)">Quick Links</h4>
+        <ul style="list-style:none;font-size:13px;color:var(--muted);line-height:2.2">
+          <li><a href="index.html" style="color:var(--muted);text-decoration:none;transition:color .2s" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--muted)'">🏠 Home</a></li>
+          <li><a href="pages/library.html" style="color:var(--muted);text-decoration:none;transition:color .2s" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--muted)'">📚 Topic Library</a></li>
+          <li><a href="pages/dashboard.html" style="color:var(--muted);text-decoration:none;transition:color .2s" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--muted)'">📊 Dashboard</a></li>
+        </ul>
+      </div>
+      <!-- Popular Topics -->
+      <div>
+        <h4 style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:16px;color:var(--text2)">Popular Topics</h4>
+        <ul style="list-style:none;font-size:13px;color:var(--muted);line-height:2.2">
+          <li><a href="pages/roadmap.html?topic=Python%20Programming" style="color:var(--muted);text-decoration:none;transition:color .2s" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--muted)'">🐍 Python</a></li>
+          <li><a href="pages/roadmap.html?topic=Web%20Development" style="color:var(--muted);text-decoration:none;transition:color .2s" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--muted)'">🌐 Web Development</a></li>
+          <li><a href="pages/roadmap.html?topic=IELTS%20Preparation" style="color:var(--muted);text-decoration:none;transition:color .2s" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--muted)'">📝 IELTS</a></li>
+          <li><a href="pages/roadmap.html?topic=Data%20Science" style="color:var(--muted);text-decoration:none;transition:color .2s" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--muted)'">📊 Data Science</a></li>
+        </ul>
+      </div>
+      <!-- Contact -->
+      <div>
+        <h4 style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:16px;color:var(--text2)">Contact</h4>
+        <ul style="list-style:none;font-size:13px;color:var(--muted);line-height:2.2">
+          <li>📧 <a href="mailto:sajibuddin729@gmail.com" style="color:var(--cyan);text-decoration:none">sajibuddin729@gmail.com</a></li>
+          <li style="margin-top:12px">
+            <div class="flex gap-3">
+              <a href="#" style="width:32px;height:32px;border-radius:8px;background:var(--card2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:14px;transition:all .2s" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">𝕏</a>
+              <a href="#" style="width:32px;height:32px;border-radius:8px;background:var(--card2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:14px;transition:all .2s" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">📘</a>
+              <a href="#" style="width:32px;height:32px;border-radius:8px;background:var(--card2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:14px;transition:all .2s" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">💼</a>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <!-- Bottom bar -->
+    <div style="border-top:1px solid var(--border);padding-top:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+      <div style="font-size:12px;color:var(--muted)">© 2026. Made with ❤️ for learners worldwide.</div>
+      <div style="font-size:12px;color:var(--muted)">
+        <a href="pages/privacy.html" style="color:var(--muted);text-decoration:none;margin-right:16px" onmouseover="this.style.color='var(--text2)'" onmouseout="this.style.color='var(--muted)'">Privacy</a>
+        <a href="pages/terms.html" style="color:var(--muted);text-decoration:none" onmouseover="this.style.color='var(--text2)'" onmouseout="this.style.color='var(--muted)'">Terms</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</div><!-- layout -->
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="authModal" onclick="if(event.target===this)closeAuthModal()">
+  <div class="modal">
+    <div class="flex justify-between items-center mb-4">
+      <h2 id="authTitle" style="font-size:20px;font-weight:700">Login</h2>
+      <button onclick="closeAuthModal()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px">✕</button>
+    </div>
+    <div id="authError" class="hidden" style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:10px 12px;font-size:13px;color:#F87171;margin-bottom:14px"></div>
+    <input type="text" id="authUsername" class="hidden" placeholder="Username" style="width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:12px 14px;color:var(--text);font-family:inherit;font-size:14px;outline:none;margin-bottom:12px">
+    <input type="email" id="authEmail" placeholder="Email address" style="width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:12px 14px;color:var(--text);font-family:inherit;font-size:14px;outline:none;margin-bottom:12px">
+    <input type="password" id="authPassword" placeholder="Password (min 6 chars)" style="width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:12px 14px;color:var(--text);font-family:inherit;font-size:14px;outline:none;margin-bottom:16px">
+    <button class="btn btn-primary" id="authSubmit" onclick="submitAuth()" style="width:100%;padding:13px;font-size:14px">Login</button>
+    <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:14px">
+      <span id="authToggleText">Don't have an account?</span>
+      <a onclick="toggleAuthMode()" style="color:var(--primary-light);cursor:pointer;margin-left:4px" id="authToggleLink">Sign up free</a>
+    </p>
+  </div>
+</div>
+
+<!-- SEARCH/GENERATE MODAL -->
+<div class="modal-overlay" id="searchModal" onclick="if(event.target===this)closeSearchModal()">
+  <div class="modal modal-wide">
+    <div class="flex justify-between items-center mb-4">
+      <h2 style="font-size:20px;font-weight:700">🚀 Generate Your Learning Roadmap</h2>
+      <button onclick="closeSearchModal()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px">✕</button>
+    </div>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:16px">Enter any topic — Class 1 to PhD, any skill, any language</p>
+    <div class="search-bar" style="margin-bottom:16px">
+      <input type="text" id="modalSearch" placeholder="e.g. Class 8 Physics, Django REST API, IELTS Writing, Robotics..." onkeydown="if(event.key==='Enter')generateFromModal()">
+      <button class="btn btn-primary" onclick="generateFromModal()">Generate ✨</button>
+    </div>
+    <div class="flex gap-2 mb-4 flex-wrap">
+      <select id="roadmapLevel" style="background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-family:inherit;font-size:13px;outline:none">
+        <option value="complete">Complete (All Levels)</option>
+        <option value="beginner">Beginner Only</option>
+        <option value="intermediate">Intermediate</option>
+        <option value="advanced">Advanced</option>
+      </select>
+      <select id="roadmapLang" style="background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-family:inherit;font-size:13px;outline:none">
+        <option value="en">🇬🇧 English</option>
+        <option value="bn">🇧🇩 Bangla</option>
+        <option value="hi">🇮🇳 Hindi</option>
+        <option value="ur">🇵🇰 Urdu</option>
+        <option value="ar">🇸🇦 Arabic</option>
+      </select>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Popular searches:</div>
+    <div class="flex flex-wrap gap-2">
+      <span class="chip" onclick="setModalSearch('Class 2 Mathematics')">📐 Class 2 Math</span>
+      <span class="chip" onclick="setModalSearch('Class 10 Mathematics')">📐 Class 10 Math</span>
+      <span class="chip" onclick="setModalSearch('HSC Physics')">⚡ HSC Physics</span>
+      <span class="chip" onclick="setModalSearch('Python Programming')">🐍 Python</span>
+      <span class="chip" onclick="setModalSearch('Django Web Development')">🔧 Django</span>
+      <span class="chip" onclick="setModalSearch('React.js')">⚛️ React</span>
+      <span class="chip" onclick="setModalSearch('Machine Learning')">🤖 ML</span>
+      <span class="chip" onclick="setModalSearch('IELTS Preparation')">📝 IELTS</span>
+      <span class="chip" onclick="setModalSearch('UI/UX Design')">🎨 UI/UX</span>
+      <span class="chip" onclick="setModalSearch('Ethical Hacking')">🔐 Hacking</span>
+      <span class="chip" onclick="setModalSearch('Arduino Robotics')">🤖 Robotics</span>
+      <span class="chip" onclick="setModalSearch('Data Science')">📊 Data Science</span>
+      <span class="chip" onclick="setModalSearch('Digital Marketing')">📣 Marketing</span>
+      <span class="chip" onclick="setModalSearch('Freelancing on Upwork')">💰 Freelancing</span>
+      <span class="chip" onclick="setModalSearch('Video Editing Premiere Pro')">🎬 Video Edit</span>
+      <span class="chip" onclick="setModalSearch('Flutter App Development')">📱 Flutter</span>
+      <span class="chip" onclick="setModalSearch('PhD Research Methodology')">🔭 PhD Research</span>
+      <span class="chip" onclick="setModalSearch('Calculus Undergraduate')">∫ Calculus</span>
+    </div>
+  </div>
+</div>
+
+<!-- AI CHATBOT -->
+<button class="chatbot-btn" onclick="toggleChat()" title="AI Learning Assistant">🤖</button>
+<div class="chatbot-window" id="chatWindow">
+  <div style="padding:14px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);background:linear-gradient(135deg,rgba(99,102,241,.1),transparent)">
+    <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#6366F1,#22D3EE);display:flex;align-items:center;justify-content:center;font-size:14px">🤖</div>
+    <div>
+      <div style="font-size:13px;font-weight:700">AI Learning Assistant</div>
+      <div style="font-size:11px;color:var(--success)">● Always online</div>
+    </div>
+    <button onclick="toggleChat()" style="margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="msg ai">Hello! 👋 I'm your AI tutor. Search for any topic and I'll help you learn it step by step. What would you like to learn today?</div>
+  </div>
+  <div style="padding:12px 14px;border-top:1px solid var(--border);display:flex;gap:8px">
+    <input type="text" id="chatInput" placeholder="Ask anything..." 
+           style="flex:1;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-family:inherit;font-size:13px;outline:none"
+           onkeydown="if(event.key==='Enter')sendChat()">
+    <button onclick="sendChat()" style="background:var(--primary);border:none;border-radius:8px;width:34px;height:34px;cursor:pointer;color:white;font-size:14px;display:flex;align-items:center;justify-content:center">➤</button>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+let currentLevel = '';
+let authMode = 'login';
+let chatSessionKey = 'home-' + Math.random().toString(36).slice(2);
+
+// Init
+document.addEventListener('DOMContentLoaded', async () => {
+  updateNavAuth();
+  loadCategories();
+  loadTrendingTopics();
+  // Animate learner count
+  let count = 0;
+  const target = 1247583;
+  const el = document.getElementById('heroLearners');
+  const el2 = document.getElementById('learnerCount');
+  const inc = setInterval(() => {
+    count = Math.min(count + 15000, target);
+    el.textContent = formatNumber(count) + '+';
+    el2.textContent = formatNumber(count) + '+ learners worldwide';
+    if (count >= target) clearInterval(inc);
+  }, 40);
+  // Reveal on scroll
+  const obs = new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting)x.target.classList.add('visible')}),{threshold:.1});
+  document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+});
+
+function updateNavAuth() {
+  const user = Api.getUser();
+  const el = document.getElementById('navAuth');
+  if (user) {
+    el.innerHTML = `
+      <a href="pages/dashboard.html" style="font-size:13px;color:var(--text2);text-decoration:none">📊 Dashboard</a>
+      <div class="avatar" title="${user.email}">${(user.username||user.email).slice(0,2).toUpperCase()}</div>
+      <button onclick="Api.logout()" class="btn btn-secondary" style="padding:6px 12px;font-size:12px">Logout</button>`;
+  }
+}
+
+async function loadCategories() {
+  try {
+    const resp = await Api.getCategories();
+    const cats = resp.results || resp;  // Handle paginated response
+    const grid = document.getElementById('categoriesGrid');
+    if (!cats || !cats.length) {
+      grid.innerHTML = '<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:20px">No categories found.</p>';
+      return;
+    }
+    grid.innerHTML = cats.map(c => `
+      <div onclick="filterByCategory('${c.slug}')" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px 10px;text-align:center;cursor:pointer;transition:all .2s"
+           onmouseover="this.style.borderColor='${c.color}'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:24px;margin-bottom:6px">${c.icon}</div>
+        <div style="font-size:11px;font-weight:600;color:var(--text2)">${c.name}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px">${c.topic_count} topics</div>
+      </div>`).join('');
+  } catch(e) {
+    console.error('Categories load error:', e);
+    document.getElementById('categoriesGrid').innerHTML = '<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:20px">Backend not running. Start Django server.</p>';
+  }
+}
+
+async function loadTrendingTopics(level = '') {
+  const grid = document.getElementById('topicsGrid');
+  grid.innerHTML = '<div class="flex items-center justify-center" style="grid-column:1/-1;padding:24px"><div class="spinner"></div></div>';
+  try {
+    const topics = level
+      ? await Api.searchTopics('', level)
+      : await Api.getTrendingTopics();
+    renderTopics(topics);
+  } catch(e) {
+    grid.innerHTML = '<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:20px">Could not load topics. Is the backend running?</p>';
+  }
+}
+
+function renderTopics(topics) {
+  const grid = document.getElementById('topicsGrid');
+  if (!topics.length) { grid.innerHTML = '<p style="color:var(--muted);grid-column:1/-1;text-align:center">No topics found.</p>'; return; }
+  grid.innerHTML = topics.slice(0,12).map(t => `
+    <div onclick="startRoadmap('${t.name}')" style="background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:18px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden"
+         onmouseover="this.style.borderColor='var(--primary)';this.style.transform='translateY(-3px)'"
+         onmouseout="this.style.borderColor='var(--border)';this.style.transform=''">
+      <div style="font-size:28px;margin-bottom:10px">${t.icon}</div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px">${t.name}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">${t.description.slice(0,70)}...</div>
+      <div class="flex items-center justify-between">
+        <span class="badge-primary">${t.category_name}</span>
+        <span style="font-size:11px;color:var(--muted)">${formatNumber(t.learner_count)} learners</span>
+      </div>
+      ${t.is_trending ? '<div style="position:absolute;top:10px;right:10px;font-size:10px;background:rgba(245,158,11,.15);color:var(--warning);border:1px solid rgba(245,158,11,.25);border-radius:4px;padding:2px 6px;font-weight:600">🔥 HOT</div>' : ''}
+    </div>`).join('');
+}
+
+function filterLevel(level, el) {
+  currentLevel = level;
+  document.querySelectorAll('#levelTabs .chip').forEach(t => t.classList.remove('active-tab'));
+  el.classList.add('active-tab');
+  loadTrendingTopics(level);
+}
+
+function filterByCategory(slug) {
+  window.location.href = `pages/library.html?category=${slug}`;
+}
+
+function startLearning() {
+  const q = document.getElementById('heroSearch').value.trim();
+  if (!q) { document.getElementById('heroSearch').focus(); return; }
+  startRoadmap(q);
+}
+
+function quickLearn(topic) {
+  startRoadmap(topic);
+}
+
+function startRoadmap(topic) {
+  window.location.href = `pages/roadmap.html?topic=${encodeURIComponent(topic)}`;
+}
+
+function openSearchModal() {
+  document.getElementById('searchModal').classList.add('open');
+  document.getElementById('modalSearch').focus();
+}
+function closeSearchModal() { document.getElementById('searchModal').classList.remove('open'); }
+function setModalSearch(t) { document.getElementById('modalSearch').value = t; }
+function generateFromModal() {
+  const t = document.getElementById('modalSearch').value.trim();
+  if (!t) return;
+  const level = document.getElementById('roadmapLevel').value;
+  closeSearchModal();
+  window.location.href = `pages/roadmap.html?topic=${encodeURIComponent(t)}&level=${level}`;
+}
+
+// Auth modal
+function openAuthModal(mode) {
+  authMode = mode;
+  document.getElementById('authModal').classList.add('open');
+  updateAuthMode();
+}
+function closeAuthModal() { document.getElementById('authModal').classList.remove('open'); }
+function toggleAuthMode() {
+  authMode = authMode === 'login' ? 'register' : 'login';
+  updateAuthMode();
+}
+function updateAuthMode() {
+  const isReg = authMode === 'register';
+  document.getElementById('authTitle').textContent = isReg ? 'Create Account' : 'Login';
+  document.getElementById('authSubmit').textContent = isReg ? 'Create Account' : 'Login';
+  document.getElementById('authUsername').classList.toggle('hidden', !isReg);
+  document.getElementById('authToggleText').textContent = isReg ? 'Already have an account?' : "Don't have an account?";
+  document.getElementById('authToggleLink').textContent = isReg ? 'Login' : 'Sign up free';
+  document.getElementById('authError').classList.add('hidden');
+}
+async function submitAuth() {
+  const email = document.getElementById('authEmail').value.trim();
+  const pass = document.getElementById('authPassword').value;
+  const errEl = document.getElementById('authError');
+  errEl.classList.add('hidden');
+  try {
+    if (authMode === 'register') {
+      const user = document.getElementById('authUsername').value.trim() || email.split('@')[0];
+      await Api.register(email, user, pass);
+    } else {
+      await Api.login(email, pass);
+    }
+    closeAuthModal();
+    updateNavAuth();
+    showToast('Welcome to LearnPath AI! 🎉');
+  } catch(e) {
+    const msg = e.email?.[0] || e.non_field_errors?.[0] || e.detail || JSON.stringify(e);
+    errEl.textContent = msg;
+    errEl.classList.remove('hidden');
+  }
+}
+
+// Chat
+let chatMsgId = 0;
+function toggleChat() { document.getElementById('chatWindow').classList.toggle('open'); }
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  const msgs = document.getElementById('chatMessages');
+  
+  // Add user message
+  msgs.innerHTML += `<div class="msg user">${msg}</div>`;
+  
+  // Add AI thinking with unique ID
+  chatMsgId++;
+  const typingId = 'ai-msg-' + chatMsgId;
+  msgs.innerHTML += `<div class="msg ai" id="${typingId}"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+  input.value = '';
+  
+  try {
+    const r = await Api.chat(msg, 'General', '', '', chatSessionKey);
+    const typingEl = document.getElementById(typingId);
+    if (typingEl) typingEl.innerHTML = renderMarkdown(r.response);
+  } catch {
+    const typingEl = document.getElementById(typingId);
+    if (typingEl) typingEl.textContent = 'AI unavailable. Configure OPENAI_API_KEY in .env';
+  }
+  msgs.scrollTop = msgs.scrollHeight;
+}
+</script>
+<style>
+@keyframes float1{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes float2{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@keyframes shimmer{0%{background-position:200% center}100%{background-position:-200% center}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.7}}
+.active-tab{border-color:var(--primary)!important;color:var(--primary-light)!important;background:rgba(99,102,241,.1)!important}
+.hero-section{background:var(--bg)}
+</style>
+</body>
+</html>

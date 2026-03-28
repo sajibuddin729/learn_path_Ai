@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roadmap — LearnPath AI</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+<link rel="stylesheet" href="../styles/main.css">
+<link rel="icon" type="image/png" href="../images/fav_icon.png">
+<style>
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(99,102,241,.2);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="stars-bg"></div>
+<div class="layout">
+
+<nav class="navbar">
+  <a href="../index.html" class="nav-logo">
+    <img src="../images/logo.png" alt="LearnPath Logo">
+  </a>
+  <div class="nav-links">
+    <a href="../index.html" class="nav-link">🏠 Home</a>
+    <a href="library.html" class="nav-link">📚 Library</a>
+    <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
+  </div>
+  <div id="navUser" class="flex items-center gap-3">
+    <a href="../index.html" style="font-size:13px;color:var(--primary-light)">← Back</a>
+  </div>
+</nav>
+
+<!-- LOADING STATE -->
+<div id="loadingState" class="container" style="padding-top:80px;text-align:center">
+  <div style="height:250px;width:100%;max-width:300px;margin:0 auto">
+    <model-viewer src="../images/earth_hologram.glb" 
+      auto-rotate 
+      rotation-per-second="40deg"
+      auto-rotate-delay="0"
+      interaction-prompt="none"
+      style="width:100%;height:100%;background:transparent;">
+    </model-viewer>
+  </div>
+  <p id="loadingText" style="color:var(--muted);margin-top:16px">Generating your roadmap with AI...</p>
+</div>
+
+<!-- ERROR STATE -->
+<div id="errorState" class="container hidden" style="padding-top:80px;text-align:center">
+  <div style="font-size:48px;margin-bottom:12px">😕</div>
+  <p id="errorText" style="color:var(--muted);margin-bottom:16px">Something went wrong.</p>
+  <button onclick="location.href='../index.html'" class="btn btn-primary">← Back to Home</button>
+</div>
+
+<!-- ROADMAP CONTENT -->
+<div id="roadmapContent" class="hidden">
+  <!-- Header -->
+  <div style="background:linear-gradient(180deg,rgba(99,102,241,.08),transparent);border-bottom:1px solid var(--border);padding:28px 0 24px">
+    <div class="container">
+      <div class="flex items-center gap-2 mb-2" style="font-size:13px;color:var(--muted)">
+        <a href="../index.html" style="color:var(--muted)">Home</a> / <a href="library.html" style="color:var(--muted)">Library</a> / <span id="breadcrumbTopic" style="color:var(--text2)"></span>
+      </div>
+      <h1 id="roadmapTitle" style="font-size:28px;font-weight:800;margin-bottom:6px"></h1>
+      <p id="roadmapDesc" style="font-size:14px;color:var(--text2);margin-bottom:16px"></p>
+      <div class="flex items-center gap-4 flex-wrap">
+        <div class="flex gap-2" id="levelTabs">
+          <button class="chip active-tab" data-level="complete" onclick="switchLevel('complete',this)">📚 Complete</button>
+          <button class="chip" data-level="beginner" onclick="switchLevel('beginner',this)">🌱 Beginner</button>
+          <button class="chip" data-level="intermediate" onclick="switchLevel('intermediate',this)">⚡ Intermediate</button>
+          <button class="chip" data-level="advanced" onclick="switchLevel('advanced',this)">🚀 Advanced</button>
+        </div>
+        <div class="flex items-center gap-3" id="headerStats"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main layout -->
+  <div class="container" style="padding-top:28px;padding-bottom:64px">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Steps column -->
+      <div class="lg:col-span-2">
+        <!-- Progress bar -->
+        <div id="progressSection" class="card hidden" style="margin-bottom:20px">
+          <div class="flex justify-between items-center mb-2">
+            <span style="font-size:13px;font-weight:600">Your Progress</span>
+            <span id="progressPct" style="font-size:18px;font-weight:800;color:var(--cyan)">0%</span>
+          </div>
+          <div class="progress-bar" style="height:8px">
+            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+          </div>
+          <div class="flex gap-4 mt-3" style="font-size:12px;color:var(--muted)">
+            <span id="stepsCompleted">0 steps done</span>
+            <span id="videosWatched">0 videos watched</span>
+          </div>
+        </div>
+
+        <!-- Steps list -->
+        <div id="stepsList"></div>
+
+        <!-- Practice tasks -->
+        <div id="tasksSection"></div>
+      </div>
+
+      <!-- Sidebar -->
+      <div>
+        <!-- Enroll / Next step -->
+        <div class="card" style="margin-bottom:16px">
+          <div id="enrollSection">
+            <button onclick="enrollInRoadmap()" class="btn btn-primary" style="width:100%;padding:13px;font-size:14px;margin-bottom:8px">📚 Start Learning</button>
+            <p style="font-size:12px;color:var(--muted);text-align:center">Track your progress, earn streaks, get AI help</p>
+          </div>
+          <div id="nextStepSection" class="hidden">
+            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">▶ Currently on</div>
+            <div id="nextStepTitle" style="font-size:15px;font-weight:700;margin-bottom:12px"></div>
+            <button onclick="openCurrentLesson()" class="btn btn-primary" style="width:100%;padding:11px;font-size:14px">Open Lesson →</button>
+          </div>
+        </div>
+
+        <!-- Video suggestions -->
+        <div class="card" style="margin-bottom:16px">
+          <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px">🎬 Best Free Videos</div>
+          <div id="videoList"><div class="spinner" style="margin:12px auto"></div></div>
+          <div style="margin-top:10px">
+            <select id="videoLang" onchange="loadVideos()" style="background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:7px 10px;color:var(--text);font-family:inherit;font-size:12px;outline:none;width:100%">
+              <option value="en">🇬🇧 English</option>
+              <option value="bn">🇧🇩 Bangla</option>
+              <option value="hi">🇮🇳 Hindi</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Top resources -->
+        <div class="card" style="margin-bottom:16px">
+          <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px">📖 Top Resources</div>
+          <div id="resourcesList">
+            <!-- Dynamic Documentation Link -->
+          </div>
+        </div>
+
+        <!-- Weekly goal -->
+        <div style="background:linear-gradient(135deg,rgba(16,185,129,.1),rgba(34,211,238,.05));border:1px solid rgba(16,185,129,.2);border-radius:12px;padding:14px;display:flex;align-items:center;gap:10px">
+          <div style="font-size:22px">🎯</div>
+          <div style="flex:1;font-size:12px;color:var(--text2)">
+            <strong style="display:block;margin-bottom:3px">Set Weekly Goal</strong>
+            Complete 3 steps this week to stay on track
+          </div>
+          <span class="badge-success">Day 1</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- layout -->
+
+<!-- SUCCESS CELEBRATION OVERLAY -->
+<div id="successOverlay" class="success-overlay">
+  <div class="success-card">
+    <div style="height:250px;width:100%;max-width:300px;margin:0 auto">
+      <model-viewer id="successModel" src="../images/graduation_cap.glb" 
+        auto-rotate 
+        rotation-per-second="60deg"
+        interaction-prompt="none"
+        style="width:100%;height:100%;background:transparent;">
+      </model-viewer>
+    </div>
+    <h2 style="font-size:28px;font-weight:800;color:white;margin-top:10px">🎉 Lesson Complete!</h2>
+    <p style="color:var(--cyan);font-weight:600;margin-top:4px">+100 XP Earned • Level Up</p>
+  </div>
+</div>
+
+
+<!-- LESSON MODAL -->
+<div class="modal-overlay" id="lessonModal" onclick="if(event.target===this)closeLessonModal()">
+  <div class="modal modal-lg">
+    <div class="flex justify-between items-start mb-4">
+      <div>
+        <div id="lessonBreadcrumb" style="font-size:12px;color:var(--muted);margin-bottom:4px"></div>
+        <h2 id="lessonTitle" style="font-size:20px;font-weight:700"></h2>
+      </div>
+      <button onclick="closeLessonModal()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;flex-shrink:0;margin-left:16px">✕</button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Left: Video + description -->
+      <div>
+        <!-- Video embed -->
+        <div id="videoEmbed" style="background:var(--card2);border-radius:12px;overflow:hidden;margin-bottom:14px;aspect-ratio:16/9;position:relative">
+          <div id="videoLoading" class="flex items-center justify-center" style="position:absolute;inset:0;flex-direction:column;gap:8px">
+            <div class="spinner"></div>
+            <div style="font-size:12px;color:var(--muted)">Loading video...</div>
+          </div>
+        </div>
+        <!-- Video list -->
+        <div id="lessonVideoList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
+        <!-- Action buttons -->
+        <div class="flex gap-2 flex-wrap">
+          <button onclick="generateNotesForStep()" class="btn btn-cyan btn-">📝 AI Notes</button>
+          <button onclick="openQuiz()" class="btn btn-secondary" style="font-size:13px">🧠 Quiz</button>
+          <button onclick="markCurrentStepDone()" class="btn btn-success">✅ Mark Done</button>
+        </div>
+      </div>
+
+      <!-- Right: Description + objectives -->
+      <div>
+        <div class="card" style="margin-bottom:12px">
+          <div style="font-size:13px;font-weight:600;margin-bottom:8px">📖 About this step</div>
+          <p id="lessonDesc" style="font-size:13px;color:var(--text2);line-height:1.7"></p>
+        </div>
+        <div class="card" style="margin-bottom:12px">
+          <div style="font-size:13px;font-weight:600;margin-bottom:8px">🎯 Learning Objectives</div>
+          <ul id="lessonObjectives" style="list-style:none;display:flex;flex-direction:column;gap:6px"></ul>
+        </div>
+        <div class="card" style="margin-bottom:12px">
+          <div style="font-size:13px;font-weight:600;margin-bottom:8px">💡 Key Concepts</div>
+          <div id="lessonConcepts" class="flex flex-wrap gap-2"></div>
+        </div>
+        <!-- Practice tasks -->
+        <div id="lessonTasks" class="card">
+          <div style="font-size:13px;font-weight:600;margin-bottom:8px">💪 Practice Tasks</div>
+          <div id="tasksList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes section -->
+    <div id="notesSection" class="hidden" style="margin-top:16px">
+      <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:16px">
+        <div class="flex justify-between items-center mb-3">
+          <span style="font-size:14px;font-weight:600">📝 AI Generated Notes</span>
+          <button onclick="document.getElementById('notesSection').classList.add('hidden')" style="background:none;border:none;color:var(--muted);cursor:pointer">✕</button>
+        </div>
+        <div id="notesContent" class="notes-content" style="font-size:13px;color:var(--text2);line-height:1.8"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ MODAL -->
+<div class="modal-overlay" id="quizModal" onclick="if(event.target===this)closeQuizModal()">
+  <div class="modal modal-wide">
+    <div class="flex justify-between items-center mb-4">
+      <h2 style="font-size:18px;font-weight:700">🧠 Step Quiz</h2>
+      <button onclick="closeQuizModal()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px">✕</button>
+    </div>
+    <div id="quizContent"></div>
+  </div>
+</div>
+
+<!-- AI CHATBOT (context-aware) -->
+<button class="chatbot-btn" onclick="toggleChat()">🤖</button>
+<div class="chatbot-window" id="chatWindow">
+  <div style="padding:14px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);background:linear-gradient(135deg,rgba(99,102,241,.1),transparent)">
+    <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#6366F1,#22D3EE);display:flex;align-items:center;justify-content:center">🤖</div>
+    <div>
+      <div style="font-size:13px;font-weight:700">AI Tutor</div>
+      <div id="chatContext" style="font-size:11px;color:var(--cyan)">● Learning context active</div>
+    </div>
+    <button onclick="toggleChat()" style="margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="msg ai">Hi! I'm your AI tutor for this roadmap. Ask me anything about any step — I know the full context! 🧠</div>
+  </div>
+  <div style="padding:12px 14px;border-top:1px solid var(--border);display:flex;gap:8px">
+    <input type="text" id="chatInput" placeholder="Ask about any step..."
+           style="flex:1;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-family:inherit;font-size:13px;outline:none"
+           onkeydown="if(event.key==='Enter')sendChat()">
+    <button onclick="sendChat()" style="background:var(--primary);border:none;border-radius:8px;width:34px;height:34px;cursor:pointer;color:white;font-size:14px;display:flex;align-items:center;justify-content:center">➤</button>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const TOPIC = params.get('topic') || '';
+let LEVEL = params.get('level') || 'complete';
+let roadmapData = null;
+let currentStepId = null;
+let currentStepData = null;
+let progressData = {};
+let chatSessionKey = 'roadmap-' + Math.random().toString(36).slice(2);
+let quizAnswers = {};
+let hologramInterval = null;
+let hologramModels = ['../images/bacgroud.glb', '../images/earth_hologram.glb', '../images/fish_hologram.glb'];
+let currentHologramIdx = 0;
+const DOC_MAP = {
+  'python': 'https://docs.python.org',
+  'javascript': 'https://developer.mozilla.org/en-US/docs/Web/JavaScript',
+  'react': 'https://react.dev',
+  'nextjs': 'https://nextjs.org/docs',
+  'nodejs': 'https://nodejs.org/en/docs',
+  'html': 'https://developer.mozilla.org/en-US/docs/Web/HTML',
+  'css': 'https://developer.mozilla.org/en-US/docs/Web/CSS',
+  'django': 'https://docs.djangoproject.com',
+  'flutter': 'https://docs.flutter.dev',
+  'dart': 'https://dart.dev/guides',
+  'typescript': 'https://www.typescriptlang.org/docs/',
+  'java': 'https://docs.oracle.com/en/java/',
+  'cpp': 'https://en.cppreference.com/w/cpp',
+  'golang': 'https://go.dev/doc/',
+  'rust': 'https://doc.rust-lang.org/book/',
+  'sql': 'https://www.w3schools.com/sql/',
+  'mongodb': 'https://www.mongodb.com/docs/',
+  'postgresql': 'https://www.postgresql.org/docs/',
+  'machine learning': 'https://scikit-learn.org/stable/user_guide.html',
+  'data science': 'https://pandas.pydata.org/docs/',
+  'ai': 'https://platform.openai.com/docs/',
+  'ui/ux': 'https://web.dev/design/',
+  'ui design': 'https://web.dev/design/',
+  'ux design': 'https://www.interaction-design.org/literature',
+  'algorithms': 'https://www.khanacademy.org/computing/computer-science/algorithms',
+  'data structures': 'https://www.geeksforgeeks.org/data-structures/',
+  'system design': 'https://github.com/donnemartin/system-design-primer'
+};
+
+async function init() {
+  if (!TOPIC) { showError('No topic specified'); return; }
+  document.title = `${TOPIC} Roadmap — LearnPath AI`;
+  try {
+    await loadRoadmap();
+  } catch(e) {
+    showError(e.error || 'Failed to generate roadmap. Make sure backend is running and OpenAI key is set.');
+  }
+}
+
+async function loadRoadmap() {
+  showLoading(`Generating AI roadmap for "${TOPIC}"...`);
+  roadmapData = await Api.generateRoadmap(TOPIC, LEVEL);
+  stopHologramRotation();
+  document.getElementById('loadingState').classList.add('hidden');
+  document.getElementById('roadmapContent').classList.remove('hidden');
+  renderRoadmap();
+  if (Api.isLoggedIn()) {
+    loadProgress();
+    enrollInRoadmap(false);
+  }
+  // Load videos for first step
+  if (roadmapData.steps?.length) {
+    loadVideosForStep(roadmapData.steps[0].id);
+  }
+}
+
+function renderRoadmap() {
+  const r = roadmapData;
+  document.getElementById('roadmapTitle').textContent = r.title;
+  document.getElementById('roadmapDesc').textContent = r.description;
+  document.getElementById('breadcrumbTopic').textContent = r.topic_name;
+  document.getElementById('headerStats').innerHTML = `
+    <span class="badge-cyan">${r.total_steps} steps</span>
+    <span class="badge-primary">~${r.estimated_hours}h</span>
+    <span style="font-size:12px;color:var(--muted)">AI-generated</span>`;
+  document.getElementById('chatContext').textContent = `● Context: ${r.topic_name}`;
+  renderSteps();
+  renderResources(r.topic_name);
+  // Update next step
+  if (r.steps?.length) {
+    document.getElementById('nextStepTitle').textContent = r.steps[0].title;
+    currentStepId = r.steps[0].id;
+    currentStepData = r.steps[0];
+  }
+}
+
+function renderResources(topic) {
+  const container = document.getElementById('resourcesList');
+  if (!container) return;
+  
+  // Use the pre-fetched official docs URL from the roadmap data
+  const url = roadmapData.official_docs_url || `https://www.google.com/search?q=${encodeURIComponent(topic + ' official documentation')}`;
+  
+  container.innerHTML = `
+    <div class="flex items-center gap-3 py-2 cursor-pointer hover:opacity-80" onclick="window.open('${url}','_blank')">
+      <div style="width:28px;height:28px;border-radius:6px;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:13px">📄</div>
+      <div style="flex:1;font-size:12px">Official ${topic} Docs</div>
+      <span class="badge-cyan">Docs</span>
+    </div>
+  `;
+}
+
+function renderSteps() {
+  const container = document.getElementById('stepsList');
+  container.innerHTML = roadmapData.steps.map((step, i) => {
+    const isDone = progressData[step.id]?.is_completed;
+    const isActive = i === 0 && !isDone;
+    const dotClass = isDone ? 'done' : isActive ? 'active' : 'locked-dot';
+    const dotContent = isDone ? '✓' : isActive ? '▶' : step.order;
+    return `
+    <div class="step-connector">
+      <div class="step-item ${isDone?'done':''} ${isActive?'active-step':''}" onclick="openLesson(${step.id})" style="margin-bottom:8px">
+        <div class="step-dot ${dotClass}">${dotContent}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:600;margin-bottom:2px">${step.title}</div>
+          <div style="font-size:12px;color:var(--muted)">${step.description.slice(0,80)}...</div>
+          ${step.key_concepts?.length ? `<div class="flex flex-wrap gap-1 mt-2">${step.key_concepts.slice(0,3).map(c=>`<span style="font-size:10px;background:rgba(99,102,241,.12);color:var(--primary-light);border-radius:4px;padding:1px 6px">${c}</span>`).join('')}</div>` : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
+          <span style="font-size:11px;color:var(--muted)">⏱ ${step.estimated_minutes}m</span>
+          ${step.is_milestone ? '<span class="badge-warning">🏆 Milestone</span>' : ''}
+          ${isDone ? '<span class="badge-success">Done</span>' : ''}
+          <span style="font-size:11px;color:var(--muted)">${step.difficulty}</span>
+        </div>
+      </div>
+    </div>`}).join('');
+}
+
+async function openLesson(stepId) {
+  const step = roadmapData.steps.find(s => s.id === stepId);
+  if (!step) return;
+  currentStepId = stepId;
+  currentStepData = step;
+
+  // Populate modal
+  document.getElementById('lessonBreadcrumb').textContent = `${roadmapData.topic_name} / Step ${step.order} of ${roadmapData.steps.length}`;
+  document.getElementById('lessonTitle').textContent = step.title;
+  document.getElementById('lessonDesc').textContent = step.description;
+  document.getElementById('lessonObjectives').innerHTML = (step.objectives||[]).map(o=>`<li style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text2)"><span style="color:var(--success)">✓</span>${o}</li>`).join('');
+  document.getElementById('lessonConcepts').innerHTML = (step.key_concepts||[]).map(c=>`<span class="badge-primary">${c}</span>`).join('');
+  document.getElementById('tasksList').innerHTML = (step.tasks||[]).map(t=>`
+    <div style="background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.2);border-radius:8px;padding:10px;margin-bottom:8px">
+      <div style="font-size:13px;font-weight:600;margin-bottom:4px">💪 ${t.title}</div>
+      <div style="font-size:12px;color:var(--text2)">${t.description}</div>
+      ${t.hints?.length ? `<details style="margin-top:6px"><summary style="font-size:12px;color:var(--primary-light);cursor:pointer">💡 Hints</summary><ul style="margin-top:4px">${t.hints.map(h=>`<li style="font-size:12px;color:var(--muted)">${h}</li>`).join('')}</ul></details>` : ''}
+    </div>`).join('');
+  document.getElementById('notesSection').classList.add('hidden');
+
+  // Load videos
+  loadLessonVideos(stepId);
+
+  // Mark as watched
+  if (Api.isLoggedIn()) {
+    Api.markStep(stepId, step.order, step.title, roadmapData.id, 'watch').catch(()=>{});
+  }
+
+  document.getElementById('lessonModal').classList.add('open');
+}
+
+async function loadLessonVideos(stepId) {
+  const lang = document.getElementById('videoLang')?.value || 'en';
+  const videoEmbed = document.getElementById('videoEmbed');
+  
+  // Show loading state - rebuild the loading div inside videoEmbed
+  videoEmbed.innerHTML = `
+    <div id="videoLoading" class="flex items-center justify-center" style="position:absolute;inset:0;flex-direction:column;gap:8px;display:flex">
+      <div class="loading-spinner"></div>
+      <div style="font-size:12px;color:var(--muted)">Loading video...</div>
+    </div>`;
+  document.getElementById('lessonVideoList').innerHTML = '';
+  
+  // Build search query from step title
+  const searchQuery = encodeURIComponent(`${currentStepData?.title || ''} ${roadmapData?.topic_name || ''} tutorial for beginners`);
+  
+  try {
+    const videos = await Api.getVideosForStep(stepId, lang);
+    
+    if (videos && videos.length > 0) {
+      const video = videos[0];
+      
+      // Check if it's a search fallback (no embed_url or is_search flag)
+      if (video.is_search || !video.embed_url) {
+        showYouTubeSearch(searchQuery, video.search_url || `https://www.youtube.com/results?search_query=${searchQuery}`);
+      } else {
+        // Has valid embed URL - show video
+        embedVideo(video);
+        renderLessonVideoList(videos);
+      }
+    } else {
+      showYouTubeSearch(searchQuery);
+    }
+  } catch(e) {
+    console.log('Video fetch error:', e);
+    showYouTubeSearch(searchQuery);
+  }
+}
+
+function showYouTubeSearch(searchQuery, searchUrl) {
+  const url = searchUrl || `https://www.youtube.com/results?search_query=${searchQuery}`;
+  const videoEmbed = document.getElementById('videoEmbed');
+  videoEmbed.innerHTML = `
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+      <div style="text-align:center;padding:28px">
+        <div style="font-size:48px;margin-bottom:12px">🎬</div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:6px">${currentStepData?.title || 'This Topic'}</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:16px">Find the best tutorial videos on YouTube</div>
+        <a href="${url}" target="_blank" 
+           style="display:inline-flex;align-items:center;gap:8px;background:#FF0000;color:white;border-radius:10px;padding:12px 24px;font-size:14px;font-weight:600;text-decoration:none;box-shadow:0 4px 14px rgba(255,0,0,.3)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          Search on YouTube
+        </a>
+      </div>
+    </div>`;
+  document.getElementById('lessonVideoList').innerHTML = '';
+}
+
+function embedVideo(video) {
+  const el = document.getElementById('videoEmbed');
+  
+  // Clear and rebuild the container
+  el.innerHTML = '';
+  
+  // Create iframe with error handling
+  const iframe = document.createElement('iframe');
+  iframe.src = video.embed_url;
+  iframe.style.cssText = 'width:100%;aspect-ratio:16/9;border:none;border-radius:12px;display:block';
+  iframe.allow = 'accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture';
+  iframe.allowFullscreen = true;
+  
+  // Handle iframe load errors
+  iframe.onerror = () => {
+    const searchQuery = encodeURIComponent(`${currentStepData?.title || video.title} tutorial`);
+    showYouTubeSearch(searchQuery);
+  };
+  
+  el.appendChild(iframe);
+  
+  // Add video info
+  const infoDiv = document.createElement('div');
+  infoDiv.style.cssText = 'padding:10px 12px;display:flex;justify-content:space-between;align-items:center';
+  const duration = formatDuration(video.duration_seconds || 0);
+  const channelInfo = video.channel_name || 'YouTube';
+  infoDiv.innerHTML = `
+    <div>
+      <div style="font-size:13px;font-weight:600">${(video.title || '').slice(0,60)}</div>
+      <div style="font-size:11px;color:var(--muted)">${channelInfo}${duration ? ' · ' + duration : ''}</div>
+    </div>
+    <a href="${video.youtube_url}" target="_blank" style="background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#F87171;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap">▶ YouTube</a>`;
+  el.appendChild(infoDiv);
+}
+
+function renderLessonVideoList(videos) {
+  document.getElementById('lessonVideoList').innerHTML = videos.slice(1).map(v=>{
+    const duration = formatDuration(v.duration_seconds || 0);
+    const channelInfo = v.channel_name || 'YouTube';
+    return `
+    <div onclick="embedVideo(${JSON.stringify(v).replace(/"/g,'&quot;')})" style="display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;cursor:pointer;transition:all .2s"
+         onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="width:28px;height:28px;border-radius:6px;background:rgba(99,102,241,.2);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">▶</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(v.title || '').slice(0,55)}</div>
+        <div style="font-size:11px;color:var(--muted)">${channelInfo}${duration ? ' · ' + duration : ''}</div>
+      </div>
+      <a href="${v.youtube_url}" target="_blank" onclick="event.stopPropagation()" style="font-size:11px;color:#F87171;text-decoration:none;flex-shrink:0">↗ YT</a>
+    </div>`;
+  }).join('');
+}
+
+async function generateNotesForStep() {
+  const notesSection = document.getElementById('notesSection');
+  const notesContent = document.getElementById('notesContent');
+  notesSection.classList.remove('hidden');
+  notesContent.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  try {
+    const r = await Api.generateNotes(roadmapData.topic_name, currentStepData.title, currentStepData.description);
+    notesContent.innerHTML = renderMarkdown(r.notes);
+  } catch { notesContent.textContent = 'Configure OpenAI API key for AI notes.'; }
+}
+
+async function openQuiz() {
+  document.getElementById('quizModal').classList.add('open');
+  document.getElementById('quizContent').innerHTML = `
+    <div style="height:300px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+      <model-viewer src="../images/oceanic_currents.glb" 
+        auto-rotate 
+        rotation-per-second="30deg"
+        power-preference="high-performance"
+        interaction-prompt="none"
+        disable-zoom
+        style="width:100%;height:250px;background:transparent;">
+      </model-viewer>
+      <p style="color:var(--muted);font-size:13px;margin-top:10px">Generating your quiz with AI...</p>
+    </div>`;
+  quizAnswers = {};
+  try {
+    const questions = await Api.getQuiz(currentStepId);
+    renderQuiz(questions);
+  } catch(e) { document.getElementById('quizContent').innerHTML = '<p style="color:var(--muted);text-align:center;padding:24px">Quiz generation failed. Check OpenAI key.</p>'; }
+}
+
+function renderQuiz(questions) {
+  if (!questions.length) { document.getElementById('quizContent').innerHTML = '<p style="color:var(--muted);text-align:center">No quiz available.</p>'; return; }
+  document.getElementById('quizContent').innerHTML = `
+    <div id="quizQuestions">
+      ${questions.map((q,i)=>`
+        <div style="margin-bottom:24px">
+          <div style="font-size:14px;font-weight:600;margin-bottom:10px">Q${i+1}. ${q.question}</div>
+          ${['A','B','C','D'].map(opt=>`
+            <div class="quiz-option" data-qid="${q.id}" data-opt="${opt}" onclick="selectQuizOption(this,'${q.id}','${opt}')">
+              <div class="option-letter">${opt}</div>
+              <span>${q['option_'+opt.toLowerCase()]}</span>
+            </div>`).join('')}
+        </div>`).join('')}
+    </div>
+    <button onclick="submitQuizAnswers()" class="btn btn-primary" style="width:100%;padding:12px;font-size:14px">Submit Quiz →</button>`;
+}
+
+function selectQuizOption(el, qid, opt) {
+  document.querySelectorAll(`.quiz-option[data-qid="${qid}"]`).forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  quizAnswers[qid] = opt;
+}
+
+async function submitQuizAnswers() {
+  try {
+    const result = await Api.submitQuiz(currentStepId, quizAnswers);
+    let html = `<div style="text-align:center;padding:16px 0 24px">
+      <div style="font-size:40px;margin-bottom:8px">${result.score===result.total?'🎉':result.score>=result.total/2?'👍':'😅'}</div>
+      <div style="font-size:24px;font-weight:800;color:var(--cyan)">${result.score} / ${result.total}</div>
+      <div style="font-size:14px;color:var(--muted);margin-top:4px">${Math.round(result.score/result.total*100)}% correct</div>
+    </div>`;
+    html += result.results.map(r=>`
+      <div style="background:${r.is_correct?'rgba(16,185,129,.08)':'rgba(239,68,68,.08)'};border:1px solid ${r.is_correct?'rgba(16,185,129,.25)':'rgba(239,68,68,.25)'};border-radius:10px;padding:12px;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px">${r.is_correct?'✅':'❌'} ${r.question}</div>
+        <div style="font-size:12px;color:var(--muted)">Your answer: ${r.user_answer || 'Not answered'} | Correct: ${r.correct_answer}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:4px">💡 ${r.explanation}</div>
+      </div>`).join('');
+    html += `<button onclick="closeQuizModal()" class="btn btn-primary" style="width:100%;padding:11px;margin-top:12px">Done ✓</button>`;
+    document.getElementById('quizContent').innerHTML = html;
+  } catch { document.getElementById('quizContent').innerHTML = '<p style="color:var(--error)">Failed to submit quiz.</p>'; }
+}
+
+function closeLessonModal() { 
+  document.getElementById('lessonModal').classList.remove('open');
+  // Clear video to stop playback and prevent showing old video next time
+  document.getElementById('videoEmbed').innerHTML = '';
+  document.getElementById('lessonVideoList').innerHTML = '';
+}
+function closeQuizModal() { document.getElementById('quizModal').classList.remove('open'); }
+
+async function markCurrentStepDone() {
+  if (!Api.isLoggedIn()) { openAuthModal(); return; }
+  try {
+    await Api.markStep(currentStepId, currentStepData.order, currentStepData.title, roadmapData.id, 'complete');
+    progressData[currentStepId] = {is_completed: true};
+    renderSteps();
+    closeLessonModal();
+    await showSuccessCelebration();
+    // Move to next step
+    const nextIdx = roadmapData.steps.findIndex(s=>s.id===currentStepId) + 1;
+    if (nextIdx < roadmapData.steps.length) {
+      const next = roadmapData.steps[nextIdx];
+      document.getElementById('nextStepTitle').textContent = next.title;
+      currentStepId = next.id;
+      currentStepData = next;
+    }
+    loadProgress();
+  } catch(e) { showToast('Error marking step', 'error'); }
+}
+
+async function enrollInRoadmap(showFeedback=true) {
+  if (!Api.isLoggedIn()) return;
+  try {
+    await Api.enrollRoadmap(roadmapData.id, roadmapData.topic_name, roadmapData.topic_slug);
+    document.getElementById('enrollSection').classList.add('hidden');
+    document.getElementById('nextStepSection').classList.remove('hidden');
+    document.getElementById('progressSection').classList.remove('hidden');
+    if (showFeedback) {
+      await showSuccessCelebration();
+    }
+  } catch {}
+}
+
+async function showSuccessCelebration() {
+  const overlay = document.getElementById('successOverlay');
+  overlay.classList.add('open');
+  // Play celebration sound if needed
+  return new Promise(resolve => {
+    setTimeout(() => {
+      overlay.classList.remove('open');
+      resolve();
+    }, 3000);
+  });
+}
+
+function openCurrentLesson() {
+  if (currentStepId) openLesson(currentStepId);
+}
+
+async function loadProgress() {
+  try {
+    const p = await Api.getRoadmapProgress(roadmapData.id);
+    if (!p.enrolled) return;
+    progressData = {};
+    (p.step_progress||[]).forEach(sp => { progressData[sp.step_id] = sp; });
+    
+    // Calculate progress based on total steps vs completed steps
+    const totalSteps = roadmapData.steps?.length || 1;
+    const done = Object.values(progressData).filter(s=>s.is_completed).length;
+    const watched = Object.values(progressData).filter(s=>s.is_watched).length;
+    const pct = Math.round((done / totalSteps) * 100);
+    
+    document.getElementById('progressPct').textContent = pct + '%';
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('stepsCompleted').textContent = `${done}/${totalSteps} steps done`;
+    document.getElementById('videosWatched').textContent = `${watched} videos watched`;
+    renderSteps();
+  } catch {}
+}
+
+async function loadVideosForStep(stepId) {
+  const lang = document.getElementById('videoLang')?.value || 'en';
+  try {
+    const videos = await Api.getVideosForStep(stepId, lang);
+    document.getElementById('videoList').innerHTML = videos.slice(0,4).map(v=>{
+      const duration = formatDuration(v.duration_seconds || 0);
+      const channelInfo = v.channel_name || 'YouTube';
+      return `
+      <div onclick="openLessonWithVideo('${stepId}')" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer">
+        <div style="width:28px;height:28px;border-radius:6px;background:rgba(239,68,68,.15);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">▶</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(v.title || '').slice(0,50)}</div>
+          <div style="font-size:11px;color:var(--muted)">${channelInfo}${duration ? ' · ' + duration : ''}</div>
+        </div>
+        <a href="${v.youtube_url}" target="_blank" onclick="event.stopPropagation()" style="font-size:11px;color:#F87171;text-decoration:none">↗</a>
+      </div>`;
+    }).join('');
+  } catch { document.getElementById('videoList').innerHTML = '<p style="font-size:12px;color:var(--muted)">Videos need YouTube API key</p>'; }
+}
+
+async function loadVideos() {
+  if (currentStepId) loadVideosForStep(currentStepId);
+}
+
+async function switchLevel(level, el) {
+  LEVEL = level;
+  document.querySelectorAll('#levelTabs .chip').forEach(t=>t.classList.remove('active-tab'));
+  el.classList.add('active-tab');
+  try {
+    showLoading('Loading ' + level + ' roadmap...');
+    document.getElementById('roadmapContent').classList.add('hidden');
+    roadmapData = await Api.generateRoadmap(TOPIC, level);
+    stopHologramRotation();
+    document.getElementById('loadingState').classList.add('hidden');
+    document.getElementById('roadmapContent').classList.remove('hidden');
+    renderRoadmap();
+  } catch(e) { 
+    stopHologramRotation();
+    showError('Failed to load'); 
+  }
+}
+
+function startHologramRotation() {
+  stopHologramRotation();
+  const viewer = document.querySelector('#loadingState model-viewer');
+  if (!viewer) return;
+  
+  currentHologramIdx = 0;
+  hologramInterval = setInterval(() => {
+    currentHologramIdx = (currentHologramIdx + 1) % hologramModels.length;
+    viewer.setAttribute('src', hologramModels[currentHologramIdx]);
+  }, 6000); // Switch every 6 seconds
+}
+
+function stopHologramRotation() {
+  if (hologramInterval) clearInterval(hologramInterval);
+  hologramInterval = null;
+}
+
+function showLoading(msg) {
+  document.getElementById('loadingText').textContent = msg;
+  document.getElementById('loadingState').classList.remove('hidden');
+  document.getElementById('roadmapContent').classList.add('hidden');
+  document.getElementById('errorState').classList.add('hidden');
+  startHologramRotation();
+}
+
+function showError(msg) {
+  stopHologramRotation();
+  document.getElementById('errorText').textContent = msg;
+  document.getElementById('errorState').classList.remove('hidden');
+  document.getElementById('loadingState').classList.add('hidden');
+}
+
+// Chat
+let chatMsgId = 0;
+function toggleChat() { document.getElementById('chatWindow').classList.toggle('open'); }
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  const msgs = document.getElementById('chatMessages');
+  
+  // Add user message
+  msgs.innerHTML += `<div class="msg user">${msg}</div>`;
+  
+  // Add AI thinking message with unique ID
+  chatMsgId++;
+  const typingId = 'ai-msg-' + chatMsgId;
+  msgs.innerHTML += `<div class="msg ai" id="${typingId}"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+  input.value = '';
+  
+  try {
+    const r = await Api.chat(msg, roadmapData?.topic_name||TOPIC, currentStepData?.title||'', currentStepData?.description||'', chatSessionKey);
+    const typingEl = document.getElementById(typingId);
+    if (typingEl) typingEl.innerHTML = renderMarkdown(r.response);
+  } catch {
+    const typingEl = document.getElementById(typingId);
+    if (typingEl) typingEl.textContent = 'AI unavailable. Check backend connection.';
+  }
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+init();
+</script>
+<style>.active-tab{border-color:var(--primary)!important;color:var(--primary-light)!important;background:rgba(99,102,241,.1)!important}</style>
+</body>
+</html>
